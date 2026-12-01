@@ -13,7 +13,6 @@
   "engines": {
     "node": "22.x"
   },
-
   "keywords": [
     "tic-tac-toe",
     "server",
@@ -21,13 +20,7 @@
   ],
   "author": "Joël Boosman",
   "license": "ISC",
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "^12.23.0",
-      "onFail": "download"
-    }
-  },
+  "packageManager": "pnpm@10.28.0",
   "type": "module",
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -52,5 +45,12 @@
     "@types/node": "^26.2.0",
     "drizzle-kit": "^0.31.10",
     "typescript": "^7.0.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "bcrypt",
+      "better-sqlite3",
+      "esbuild"
+    ]
   }
 }
