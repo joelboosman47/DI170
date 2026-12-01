@@ -10,7 +10,7 @@
     "dev:server": "pnpm --dir server dev"
   },
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "packageManager": "pnpm@10.28.0"
 }
