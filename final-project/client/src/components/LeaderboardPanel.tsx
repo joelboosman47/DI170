@@ -31,12 +31,13 @@ type LeaderboardPanelProps = {
 	refreshKey?: number;
 };
 
-/** -1 means not in the top list */
+// Find where the current user sits in the top list (-1 = not in top 5).
 function rankOf(rows: LeaderboardRow[], userId: number | undefined): number {
 	if (userId == null) return -1;
 	return rows.findIndex((row) => row.userId === userId);
 }
 
+// Short highlight animation when you climb the board.
 const celebratePulse = keyframes`
 	0% { background-color: rgba(194, 65, 12, 0.45); }
 	50% { background-color: rgba(194, 65, 12, 0.15); }
@@ -63,12 +64,10 @@ export default function LeaderboardPanel({
 		null,
 	);
 
+	// Load (or reload) the top 5 whenever refreshKey or the logged-in user changes.
 	useEffect(() => {
 		let cancelled = false;
 
-		// Don't setLoading(true) here — that sync setState in an effect
-		// triggers a React compiler/linter warning, and flashing a spinner
-		// on every refresh is worse UX than keeping the previous rows.
 		apiFetch<LeaderboardRow[]>("/api/leaderboard")
 			.then((data) => {
 				if (cancelled) return;
@@ -76,8 +75,8 @@ export default function LeaderboardPanel({
 				const nextRank = rankOf(data, user?.id);
 				const prevRank = prevRankRef.current;
 
-				// Only after a post-game refresh (refreshKey > 0). Skip the
-				// initial load and the refetch when auth user.id first appears.
+				// Celebrate only after a real post-game refresh, and only if rank improved
+				// (or you newly entered the top 5).
 				const shouldCelebrate =
 					refreshKey > 0 &&
 					prevRank !== null &&
@@ -117,6 +116,7 @@ export default function LeaderboardPanel({
 		};
 	}, [refreshKey, user?.id]);
 
+	// Clear any pending celebration timer when the panel unmounts.
 	useEffect(() => {
 		return () => {
 			if (celebrateTimerRef.current) {

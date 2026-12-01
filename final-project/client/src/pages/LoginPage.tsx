@@ -27,6 +27,7 @@ export default function LoginPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 
+	// Already logged in → go straight to the game.
 	if (!loading && user) {
 		return <Navigate to="/game" replace />;
 	}
@@ -98,6 +99,7 @@ export default function LoginPage() {
 						required
 					/>
 
+					{/* Password field with show/hide toggle */}
 					<TextField
 						label="Password"
 						type={showPassword ? "text" : "password"}

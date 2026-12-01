@@ -28,6 +28,7 @@ export default function RegisterPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 
+	// Already logged in → go straight to the game.
 	if (!loading && user) {
 		return <Navigate to="/game" replace />;
 	}
@@ -36,6 +37,7 @@ export default function RegisterPage() {
 		event.preventDefault();
 		setError(null);
 
+		// Basic client-side checks before calling the API.
 		if (!username.trim() || !email.trim() || !password) {
 			setError("All fields are required");
 			return;
@@ -112,6 +114,7 @@ export default function RegisterPage() {
 						required
 					/>
 
+					{/* Password field with show/hide toggle */}
 					<TextField
 						label="Password"
 						type={showPassword ? "text" : "password"}

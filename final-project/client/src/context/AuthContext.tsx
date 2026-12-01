@@ -30,11 +30,12 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Holds the current user and login helpers for the whole app.
 export function AuthProvider({ children }: { children: ReactNode }) {
 	const [user, setUser] = useState<User | null>(null);
 	const [loading, setLoading] = useState(true);
 
-	// On app load: ask the server "who am I?" using the cookie
+	// On first load: ask the server if a login cookie already exists.
 	useEffect(() => {
 		apiFetch<User>("/api/users/me")
 			.then((me) => setUser(me))
@@ -72,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		try {
 			await apiFetch("/api/auth/logout", { method: "POST" });
 		} finally {
+			// Clear local user even if the network call fails.
 			setUser(null);
 		}
 	}, []);
@@ -86,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	);
 }
 
+// Convenience hook so components can read/update auth state.
 export function useAuth() {
 	const ctx = useContext(AuthContext);
 	if (!ctx) {

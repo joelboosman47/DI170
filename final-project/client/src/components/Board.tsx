@@ -4,13 +4,14 @@ import Square from "./Square";
 import { apiFetch } from "../api/client";
 import { getGameStatus, type Cell } from "../utils/gameLogic";
 
+// Map board outcome to what the API expects for the logged-in player (always X).
 function toApiResult(
 	winner: "X" | "O" | null,
 	isDraw: boolean,
 ): "win" | "loss" | "draw" {
 	if (isDraw) return "draw";
 	if (winner === "X") return "win";
-	return "loss"; // O won — logged-in player is X
+	return "loss"; // O won
 }
 
 type BoardProps = {
@@ -23,11 +24,12 @@ export default function Board({ onGameSaved }: BoardProps) {
 	const [saveError, setSaveError] = useState<string | null>(null);
 
 	const startedAtRef = useRef<number | null>(null);
-	const savedRef = useRef(false);
+	const savedRef = useRef(false); // prevent saving the same finished game twice
 
 	const { winner, isDraw } = getGameStatus(squares);
 	const gameOver = winner !== null || isDraw;
 
+	// Start the game timer once when the board mounts.
 	useEffect(() => {
 		if (startedAtRef.current === null) {
 			startedAtRef.current = Date.now();
@@ -43,6 +45,7 @@ export default function Board({ onGameSaved }: BoardProps) {
 		setXIsNext(!xIsNext);
 	}
 
+	// When the game ends, save result + move count + duration to the server.
 	useEffect(() => {
 		if (!gameOver || savedRef.current) return;
 		savedRef.current = true;
@@ -77,6 +80,7 @@ export default function Board({ onGameSaved }: BoardProps) {
 		setSaveError(null);
 	}
 
+	// Friendly end-of-game message for the logged-in player.
 	let resultMessage: string | null = null;
 	let resultColor: "success" | "error" | "warning" = "warning";
 	if (isDraw) {
@@ -101,6 +105,7 @@ export default function Board({ onGameSaved }: BoardProps) {
 				/>
 			)}
 
+			{/* 3x3 grid of squares */}
 			<Box
 				sx={{
 					display: "grid",

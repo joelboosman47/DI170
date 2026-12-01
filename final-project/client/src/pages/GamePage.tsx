@@ -3,9 +3,11 @@ import { Box, Stack, Typography } from "@mui/material";
 import Board from "../components/Board";
 import LeaderboardPanel from "../components/LeaderboardPanel";
 
+// Main play screen: board on the left/top, leaderboard on the right/bottom.
 export default function GamePage() {
 	const [leaderboardKey, setLeaderboardKey] = useState(0);
 
+	// After a game is saved, bump this key so the leaderboard refetches.
 	const handleGameSaved = useCallback(() => {
 		setLeaderboardKey((key) => key + 1);
 	}, []);

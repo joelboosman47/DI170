@@ -15,8 +15,9 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const isProd = process.env.NODE_ENV === "production";
 
-// Dev: Vite (:5173) is a different origin, so CORS is required.
-// Prod: Express serves the React build from the same origin — no CORS needed.
+// In development the React app runs on a different port, so we allow
+// browser requests from that origin and include cookies.
+// In production both apps share the same origin, so CORS is not needed.
 if (!isProd) {
 	app.use(
 		cors({
@@ -26,39 +27,47 @@ if (!isProd) {
 	);
 }
 
+// Read JSON bodies from requests (login, register, save game, etc.).
 app.use(express.json());
+// Read cookies so we can check the login session.
 app.use(cookieParser());
 
+// API route groups
 app.use("/api/auth", authRoutes);
 app.use("/api/users", usersRoutes);
 app.use("/api/games", gamesRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
 
+// Simple uptime check (useful for deploy health probes).
 app.get("/health", (_req, res) => {
 	res.status(200).json({ status: "OK" });
 });
 
-// Unknown /api/* paths stay JSON 404s (don't fall through to the SPA).
+// Unknown /api paths return JSON 404 — not the React HTML page.
 app.use("/api", notFound);
 
+// Folder where the built React app lives after `pnpm build`.
 const clientDist = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
 	"../../client/dist",
 );
 
 if (existsSync(clientDist)) {
+	// Serve the built frontend files (JS, CSS, images).
 	app.use(express.static(clientDist));
 
-	// SPA fallback so React Router handles client-side routes on refresh.
+	// For any other page URL, send index.html so React Router can show the right screen.
 	app.get("/{*splat}", (_req, res) => {
 		res.sendFile(path.join(clientDist, "index.html"));
 	});
 } else if (isProd) {
+	// Production should always have a client build; warn if it is missing.
 	console.warn(
 		`Client build not found at ${clientDist}. Run the client build before starting in production.`,
 	);
 }
 
+// Catch anything else that did not match a route, then format errors.
 app.use(notFound);
 app.use(errorHandler);
 

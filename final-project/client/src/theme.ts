@@ -1,14 +1,15 @@
 import { createTheme } from "@mui/material/styles";
 
+// Shared look-and-feel for the whole client (colors, fonts, component defaults).
 const theme = createTheme({
 	palette: {
 		primary: {
-			main: "#0f766e", // teal
+			main: "#0f766e", // teal — used for you / X
 			light: "#14b8a6",
 			dark: "#115e59",
 		},
 		secondary: {
-			main: "#c2410c", // warm orange
+			main: "#c2410c", // warm orange — used for opponent / O accents
 			light: "#ea580c",
 			dark: "#9a3412",
 		},

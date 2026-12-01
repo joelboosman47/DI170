@@ -5,6 +5,7 @@ export type GameStatus = {
 	isDraw: boolean;
 };
 
+// All 8 ways to get three-in-a-row on a 3x3 board.
 const WIN_LINES: number[][] = [
 	[0, 1, 2],
 	[3, 4, 5],
@@ -16,6 +17,7 @@ const WIN_LINES: number[][] = [
 	[2, 4, 6],
 ];
 
+// Decide if someone won, or if the board is full with no winner (draw).
 export function getGameStatus(squares: Cell[]): GameStatus {
 	for (const [a, b, c] of WIN_LINES) {
 		const mark = squares[a];

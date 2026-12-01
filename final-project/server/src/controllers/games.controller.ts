@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "../db/connection.js";
 import { games } from "../db/schema.js";
 
+// Expected body when saving a finished game.
 const createGameBody = createInsertSchema(games)
 	.omit({ id: true, userId: true, playedAt: true })
 	.extend({
@@ -13,6 +14,7 @@ const createGameBody = createInsertSchema(games)
 		durationSeconds: z.number().int().positive().optional(),
 	});
 
+// Save one completed game for the logged-in player.
 export function createGame(req: Request, res: Response) {
 	const userId = req.user?.id;
 	if (userId === undefined) {
@@ -40,6 +42,7 @@ export function createGame(req: Request, res: Response) {
 	return res.status(201).json(game);
 }
 
+// Return this player's game history, newest first.
 export function listMyGames(req: Request, res: Response) {
 	const userId = req.user?.id;
 	if (userId === undefined) {

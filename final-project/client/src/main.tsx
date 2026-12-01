@@ -5,6 +5,7 @@ import App from "./App.tsx";
 import theme from "./theme.ts";
 import { AuthProvider } from "./context/AuthContext.tsx";
 
+// App entry: apply the theme, keep login state available everywhere, then render App.
 createRoot(document.getElementById("root")!).render(
 	<StrictMode>
 		<ThemeProvider theme={theme}>

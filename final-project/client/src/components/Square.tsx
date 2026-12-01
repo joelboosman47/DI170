@@ -6,6 +6,7 @@ type SquareProps = {
 	disabled?: boolean;
 };
 
+// One cell on the board. Empty cells are clickable; filled cells stay locked.
 export default function Square({ value, onClick, disabled }: SquareProps) {
 	const markColor =
 		value === "X" ? "primary.main" : value === "O" ? "secondary.main" : undefined;
@@ -29,6 +30,7 @@ export default function Square({ value, onClick, disabled }: SquareProps) {
 					borderWidth: 2,
 					bgcolor: value ? "background.paper" : "action.hover",
 				},
+				// Keep X/O colors readable even when the button is disabled.
 				"&.Mui-disabled": {
 					color: markColor,
 					borderColor:

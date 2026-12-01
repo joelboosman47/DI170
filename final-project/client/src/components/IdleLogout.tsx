@@ -2,9 +2,10 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
-const CHECK_INTERVAL_MS = 10_000;
+const IDLE_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
+const CHECK_INTERVAL_MS = 10_000; // how often we check for idle time
 
+// User actions that count as "still here".
 const ACTIVITY_EVENTS = [
 	"mousedown",
 	"mousemove",
@@ -13,7 +14,7 @@ const ACTIVITY_EVENTS = [
 	"touchstart",
 ] as const;
 
-/** When logged in, log out and redirect after 5 minutes of no activity. */
+// While logged in, log out and go to /login after 5 minutes with no activity.
 export default function IdleLogout() {
 	const { user, logout } = useAuth();
 	const navigate = useNavigate();
@@ -47,6 +48,7 @@ export default function IdleLogout() {
 		for (const event of ACTIVITY_EVENTS) {
 			window.addEventListener(event, markActivity, { passive: true });
 		}
+		// Also check when the user comes back to the tab.
 		document.addEventListener("visibilitychange", checkIdle);
 
 		const intervalId = window.setInterval(checkIdle, CHECK_INTERVAL_MS);
@@ -60,5 +62,6 @@ export default function IdleLogout() {
 		};
 	}, [user, logout, navigate]);
 
+	// Invisible helper component — no UI of its own.
 	return null;
 }

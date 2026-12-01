@@ -13,6 +13,7 @@ import {
 	useLocation,
 } from "react-router-dom";
 
+// Top bar: brand link + login/register, or game link + username + logout.
 export default function NavBar() {
 	const { user, logout } = useAuth();
 	const navigate = useNavigate();
@@ -23,6 +24,7 @@ export default function NavBar() {
 		navigate("/login", { replace: true });
 	}
 
+	// Underline the nav button for the page you are on.
 	function navButtonSx(path: string) {
 		const active = location.pathname === path;
 		return {
@@ -47,6 +49,7 @@ export default function NavBar() {
 						Tic-Tac-Toe
 					</Typography>
 				</Link>
+				{/* Small accent dot next to the brand */}
 				<Box
 					sx={{
 						width: 10,

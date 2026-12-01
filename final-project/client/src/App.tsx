@@ -6,15 +6,19 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import IdleLogout from "./components/IdleLogout";
 import NavBar from "./components/NavBar";
 
+// Top-level page routes and shared chrome (nav + idle logout).
 function App() {
 	return (
 		<BrowserRouter>
+			{/* Logs the user out after 5 minutes of no activity */}
 			<IdleLogout />
 			<NavBar />
 			<Routes>
+				{/* Default: send visitors to login */}
 				<Route path="/" element={<Navigate to="/login" replace />} />
 				<Route path="/login" element={<LoginPage />} />
 				<Route path="/register" element={<RegisterPage />} />
+				{/* Game is only available when logged in */}
 				<Route
 					path="/game"
 					element={
@@ -23,6 +27,7 @@ function App() {
 						</ProtectedRoute>
 					}
 				/>
+				{/* Leaderboard lives on the game page; old URL redirects there */}
 				<Route path="/leaderboard" element={<Navigate to="/game" replace />} />
 			</Routes>
 		</BrowserRouter>
