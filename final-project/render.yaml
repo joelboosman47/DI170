@@ -1,0 +1,22 @@
+# Single Web Service: Express API + built React client
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: tic-tac-toe
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: corepack enable && pnpm run build
+    startCommand: pnpm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      # Ephemeral on free plan (reset on redeploy/restart).
+      # For persistence: add a disk, mount at /var/data, set this to /var/data/sqlite.db
+      - key: SQLITE_PATH
+        value: ./sqlite.db
