@@ -1,0 +1,3 @@
+# Vite pulls in esbuild, which has a postinstall script pnpm must approve.
+allowBuilds:
+  esbuild: true
