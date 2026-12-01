@@ -38,9 +38,9 @@ function rankOf(rows: LeaderboardRow[], userId: number | undefined): number {
 }
 
 const celebratePulse = keyframes`
-	0% { background-color: rgba(255, 193, 7, 0.55); }
-	50% { background-color: rgba(255, 193, 7, 0.2); }
-	100% { background-color: rgba(255, 193, 7, 0.4); }
+	0% { background-color: rgba(194, 65, 12, 0.45); }
+	50% { background-color: rgba(194, 65, 12, 0.15); }
+	100% { background-color: rgba(194, 65, 12, 0.35); }
 `;
 
 const celebratePop = keyframes`
@@ -127,26 +127,28 @@ export default function LeaderboardPanel({
 
 	return (
 		<Paper
-			elevation={2}
 			sx={{
-				p: 1.5,
-				minWidth: 280,
-				maxWidth: 340,
-				flexShrink: 0,
+				p: 2,
+				width: "100%",
 				position: "relative",
 				overflow: "hidden",
+				borderTop: "4px solid",
+				borderTopColor: "secondary.main",
 			}}
 		>
-			<Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
+			<Typography
+				variant="subtitle1"
+				sx={{ fontWeight: 700, mb: 0.5, color: "primary.dark" }}
+			>
 				Leaderboard
 				{celebrating ? " 🎉" : ""}
 			</Typography>
 			<Typography
 				variant="caption"
 				color="text.secondary"
-				sx={{ display: "block", mb: 1 }}
+				sx={{ display: "block", mb: 1.5 }}
 			>
-				Top 5
+				Top 5 by wins
 			</Typography>
 
 			{loading && (
@@ -204,25 +206,36 @@ export default function LeaderboardPanel({
 														animation: `${celebratePulse} 0.7s ease-in-out 3`,
 														"&:hover": {
 															bgcolor:
-																"rgba(255, 193, 7, 0.35)",
+																"rgba(194, 65, 12, 0.28)",
 														},
 													}
 												: isCurrentUser
 													? {
 															bgcolor:
-																"action.selected",
+																"rgba(15, 118, 110, 0.1)",
 															"&:hover": {
 																bgcolor:
-																	"action.selected",
+																	"rgba(15, 118, 110, 0.14)",
 															},
 														}
 													: undefined
 										}
 									>
-										<TableCell sx={{ py: 0.5 }}>
+										<TableCell
+											sx={{
+												py: 0.75,
+												fontWeight: isCurrentUser
+													? 700
+													: 400,
+												color:
+													index === 0
+														? "secondary.main"
+														: "inherit",
+											}}
+										>
 											{index + 1}
 										</TableCell>
-										<TableCell sx={{ py: 0.5 }}>
+										<TableCell sx={{ py: 0.75 }}>
 											{row.username}
 											{isCurrentUser ? " (you)" : ""}
 											{isCelebratingRow && (
@@ -241,7 +254,11 @@ export default function LeaderboardPanel({
 										</TableCell>
 										<TableCell
 											align="right"
-											sx={{ py: 0.5 }}
+											sx={{
+												py: 0.75,
+												fontWeight: 700,
+												color: "primary.main",
+											}}
 										>
 											{Number(row.wins)}
 										</TableCell>

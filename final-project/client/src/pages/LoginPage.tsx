@@ -1,9 +1,10 @@
 import { useState, type SubmitEvent } from "react";
-import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { Link as RouterLink, Navigate, useNavigate } from "react-router-dom";
 import {
 	Alert,
 	Box,
 	Button,
+	CircularProgress,
 	IconButton,
 	InputAdornment,
 	Link,
@@ -17,7 +18,7 @@ import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
-	const { login } = useAuth();
+	const { user, loading, login } = useAuth();
 	const navigate = useNavigate();
 
 	const [email, setEmail] = useState("");
@@ -26,8 +27,12 @@ export default function LoginPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 
+	if (!loading && user) {
+		return <Navigate to="/game" replace />;
+	}
+
 	async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-		event.preventDefault(); // don't reload the page
+		event.preventDefault();
 		setError(null);
 
 		if (!email.trim() || !password) {
@@ -46,6 +51,14 @@ export default function LoginPage() {
 		}
 	}
 
+	if (loading) {
+		return (
+			<Box sx={{ display: "flex", justifyContent: "center", p: 6 }}>
+				<CircularProgress color="primary" />
+			</Box>
+		);
+	}
+
 	return (
 		<Box
 			sx={{
@@ -56,9 +69,20 @@ export default function LoginPage() {
 				px: 2,
 			}}
 		>
-			<Paper sx={{ p: 4, width: "100%", maxWidth: 420 }}>
-				<Typography variant="h4" gutterBottom>
+			<Paper
+				sx={{
+					p: 4,
+					width: "100%",
+					maxWidth: 420,
+					borderTop: "4px solid",
+					borderTopColor: "primary.main",
+				}}
+			>
+				<Typography variant="h4" gutterBottom color="primary.dark">
 					Login
+				</Typography>
+				<Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+					Welcome back — pick up where you left off.
 				</Typography>
 
 				<Stack component="form" spacing={2} onSubmit={handleSubmit}>
@@ -113,15 +137,27 @@ export default function LoginPage() {
 					<Button
 						type="submit"
 						variant="contained"
+						color="primary"
 						disabled={submitting}
 						fullWidth
+						startIcon={
+							submitting ? (
+								<CircularProgress size={16} color="inherit" />
+							) : undefined
+						}
 					>
 						{submitting ? "Logging in..." : "Login"}
 					</Button>
 
 					<Typography variant="body2">
 						No account?{" "}
-						<Link component={RouterLink} to="/register">
+						<Link
+							component={RouterLink}
+							to="/register"
+							color="secondary"
+							underline="hover"
+							sx={{ fontWeight: 600 }}
+						>
 							Register
 						</Link>
 					</Typography>

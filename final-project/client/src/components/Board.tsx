@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, Stack, Typography } from "@mui/material";
 import Square from "./Square";
 import { apiFetch } from "../api/client";
 import { getGameStatus, type Cell } from "../utils/gameLogic";
@@ -78,21 +78,39 @@ export default function Board({ onGameSaved }: BoardProps) {
 	}
 
 	let resultMessage: string | null = null;
-	if (isDraw) resultMessage = "Draw";
-	else if (winner === "X") resultMessage = "You won!";
-	else if (winner === "O") resultMessage = "You lost";
+	let resultColor: "success" | "error" | "warning" = "warning";
+	if (isDraw) {
+		resultMessage = "Draw";
+		resultColor = "warning";
+	} else if (winner === "X") {
+		resultMessage = "You won!";
+		resultColor = "success";
+	} else if (winner === "O") {
+		resultMessage = "You lost";
+		resultColor = "error";
+	}
 
 	return (
 		<Stack spacing={2} sx={{ alignItems: "center" }}>
 			{!gameOver && (
-				<Typography>Next: {xIsNext ? "X" : "O"}</Typography>
+				<Chip
+					label={`Next: ${xIsNext ? "X" : "O"}`}
+					color={xIsNext ? "primary" : "secondary"}
+					variant="outlined"
+					sx={{ fontWeight: 700 }}
+				/>
 			)}
 
 			<Box
 				sx={{
 					display: "grid",
-					gridTemplateColumns: "repeat(3, 80px)",
-					gap: 1,
+					gridTemplateColumns: "repeat(3, 84px)",
+					gap: 1.25,
+					p: 1.5,
+					borderRadius: 2,
+					bgcolor: "rgba(15, 118, 110, 0.04)",
+					border: "1px solid",
+					borderColor: "rgba(194, 65, 12, 0.18)",
 				}}
 			>
 				{squares.map((value, index) => (
@@ -107,13 +125,23 @@ export default function Board({ onGameSaved }: BoardProps) {
 
 			{gameOver && resultMessage && (
 				<Stack spacing={1.5} sx={{ alignItems: "center", mt: 0.5 }}>
-					<Typography variant="h6">{resultMessage}</Typography>
+					<Typography
+						variant="h6"
+						color={`${resultColor}.main`}
+						sx={{ fontWeight: 800 }}
+					>
+						{resultMessage}
+					</Typography>
 					{saveError && (
 						<Alert severity="error" sx={{ py: 0 }}>
 							{saveError}
 						</Alert>
 					)}
-					<Button onClick={resetGame} variant="contained">
+					<Button
+						onClick={resetGame}
+						variant="contained"
+						color="secondary"
+					>
 						Play another game?
 					</Button>
 				</Stack>

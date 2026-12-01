@@ -1,9 +1,10 @@
 import { useState, type SubmitEvent } from "react";
-import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { Link as RouterLink, Navigate, useNavigate } from "react-router-dom";
 import {
 	Alert,
 	Box,
 	Button,
+	CircularProgress,
 	IconButton,
 	InputAdornment,
 	Link,
@@ -17,7 +18,7 @@ import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import { useAuth } from "../context/AuthContext";
 
 export default function RegisterPage() {
-	const { register } = useAuth();
+	const { user, loading, register } = useAuth();
 	const navigate = useNavigate();
 
 	const [username, setUsername] = useState("");
@@ -27,8 +28,12 @@ export default function RegisterPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 
+	if (!loading && user) {
+		return <Navigate to="/game" replace />;
+	}
+
 	async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-		event.preventDefault(); // don't reload the page
+		event.preventDefault();
 		setError(null);
 
 		if (!username.trim() || !email.trim() || !password) {
@@ -51,6 +56,14 @@ export default function RegisterPage() {
 		}
 	}
 
+	if (loading) {
+		return (
+			<Box sx={{ display: "flex", justifyContent: "center", p: 6 }}>
+				<CircularProgress color="secondary" />
+			</Box>
+		);
+	}
+
 	return (
 		<Box
 			sx={{
@@ -61,9 +74,20 @@ export default function RegisterPage() {
 				px: 2,
 			}}
 		>
-			<Paper sx={{ p: 4, width: "100%", maxWidth: 420 }}>
-				<Typography variant="h4" gutterBottom>
+			<Paper
+				sx={{
+					p: 4,
+					width: "100%",
+					maxWidth: 420,
+					borderTop: "4px solid",
+					borderTopColor: "secondary.main",
+				}}
+			>
+				<Typography variant="h4" gutterBottom color="secondary.dark">
 					Register
+				</Typography>
+				<Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+					Create an account and climb the leaderboard.
 				</Typography>
 
 				<Stack component="form" spacing={2} onSubmit={handleSubmit}>
@@ -96,19 +120,28 @@ export default function RegisterPage() {
 						autoComplete="new-password"
 						fullWidth
 						required
+						helperText="At least 8 characters"
 						slotProps={{
 							input: {
 								endAdornment: (
 									<InputAdornment position="end">
 										<IconButton
 											aria-label={
-												showPassword ? "Hide password" : "Show password"
+												showPassword
+													? "Hide password"
+													: "Show password"
 											}
-											onClick={() => setShowPassword((prev) => !prev)}
+											onClick={() =>
+												setShowPassword((prev) => !prev)
+											}
 											onMouseDown={(e) => e.preventDefault()}
 											edge="end"
 										>
-											{showPassword ? <VisibilityOff /> : <Visibility />}
+											{showPassword ? (
+												<VisibilityOff />
+											) : (
+												<Visibility />
+											)}
 										</IconButton>
 									</InputAdornment>
 								),
@@ -119,15 +152,27 @@ export default function RegisterPage() {
 					<Button
 						type="submit"
 						variant="contained"
+						color="secondary"
 						disabled={submitting}
 						fullWidth
+						startIcon={
+							submitting ? (
+								<CircularProgress size={16} color="inherit" />
+							) : undefined
+						}
 					>
 						{submitting ? "Registering..." : "Register"}
 					</Button>
 
 					<Typography variant="body2">
 						Already have an account?{" "}
-						<Link component={RouterLink} to="/login">
+						<Link
+							component={RouterLink}
+							to="/login"
+							color="primary"
+							underline="hover"
+							sx={{ fontWeight: 600 }}
+						>
 							Login
 						</Link>
 					</Typography>
