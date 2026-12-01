@@ -6,6 +6,8 @@ services:
     runtime: node
     plan: free
     region: frankfurt
+    # Repo is DI170; this app lives in the final-project/ subdirectory.
+    rootDir: final-project
     # Avoid `corepack enable` — it tries to write /usr/bin/pnpm (EROFS on Render).
     buildCommand: npm install -g pnpm@10.28.0 && pnpm run build
     startCommand: pnpm start
