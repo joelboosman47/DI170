@@ -15,7 +15,7 @@ const createGameBody = createInsertSchema(games)
 	});
 
 // Save one completed game for the logged-in player.
-export function createGame(req: Request, res: Response) {
+export async function createGame(req: Request, res: Response) {
 	const userId = req.user?.id;
 	if (userId === undefined) {
 		return res.status(401).json({ error: "Not logged in" });
@@ -28,7 +28,7 @@ export function createGame(req: Request, res: Response) {
 
 	const { result, movesCount, durationSeconds } = parsed.data;
 
-	const game = db
+	const [game] = await db
 		.insert(games)
 		.values({
 			userId,
@@ -36,25 +36,27 @@ export function createGame(req: Request, res: Response) {
 			movesCount,
 			durationSeconds,
 		})
-		.returning()
-		.get();
+		.returning();
+
+	if (!game) {
+		throw new Error("Failed to save game");
+	}
 
 	return res.status(201).json(game);
 }
 
 // Return this player's game history, newest first.
-export function listMyGames(req: Request, res: Response) {
+export async function listMyGames(req: Request, res: Response) {
 	const userId = req.user?.id;
 	if (userId === undefined) {
 		return res.status(401).json({ error: "Not logged in" });
 	}
 
-	const rows = db
+	const rows = await db
 		.select()
 		.from(games)
 		.where(eq(games.userId, userId))
-		.orderBy(desc(games.playedAt))
-		.all();
+		.orderBy(desc(games.playedAt));
 
 	return res.status(200).json(rows);
 }

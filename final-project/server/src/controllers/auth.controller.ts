@@ -1,6 +1,5 @@
 import type { Request, Response } from "express";
 import bcrypt from "bcrypt";
-import Database from "better-sqlite3";
 import { createInsertSchema } from "drizzle-zod";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -9,10 +8,22 @@ import { users } from "../db/schema.js";
 import { signToken } from "../utils/jwt.js";
 
 // Detect "username/email already exists" database errors.
+// Postgres reports constraint violations with SQLSTATE code 23505
+// (unique_violation). Drizzle wraps the postgres-js PostgresError in a
+// DrizzleQueryError, so the code lives on `error.cause`, not `error`.
 function isUniqueConstraintError(error: unknown): boolean {
+	if (typeof error !== "object" || error === null) {
+		return false;
+	}
+	const code = (error as { code?: unknown }).code;
+	if (code === "23505") {
+		return true;
+	}
+	const cause = (error as { cause?: unknown }).cause;
 	return (
-		error instanceof Database.SqliteError &&
-		error.code === "SQLITE_CONSTRAINT_UNIQUE"
+		typeof cause === "object" &&
+		cause !== null &&
+		(cause as { code?: unknown }).code === "23505"
 	);
 }
 
@@ -38,11 +49,14 @@ export async function register(req: Request, res: Response) {
 	const passwordHash = await bcrypt.hash(password, 10);
 
 	try {
-		const user = db
+		const [user] = await db
 			.insert(users)
 			.values({ username, email, passwordHash })
-			.returning()
-			.get();
+			.returning();
+
+		if (!user) {
+			throw new Error("Failed to create user");
+		}
 
 		// Store a signed login token in an httpOnly cookie (JS cannot read it).
 		res.cookie("token", signToken(user.id), {
@@ -76,7 +90,10 @@ export async function login(req: Request, res: Response) {
 
 	const { password } = parsed.data;
 	const email = parsed.data.email.trim().toLowerCase();
-	const user = db.select().from(users).where(eq(users.email, email)).get();
+	const [user] = await db
+		.select()
+		.from(users)
+		.where(eq(users.email, email));
 
 	const passwordMatches =
 		user !== undefined && (await bcrypt.compare(password, user.passwordHash));
@@ -113,13 +130,16 @@ export function logout(_req: Request, res: Response) {
 }
 
 // Return the profile for whoever the cookie says is logged in.
-export function me(req: Request, res: Response) {
+export async function me(req: Request, res: Response) {
 	const userId = req.user?.id;
 	if (userId === undefined) {
 		return res.status(401).json({ error: "Not logged in" });
 	}
 
-	const user = db.select().from(users).where(eq(users.id, userId)).get();
+	const [user] = await db
+		.select()
+		.from(users)
+		.where(eq(users.id, userId));
 	if (!user) {
 		return res.status(401).json({ error: "Not logged in" });
 	}

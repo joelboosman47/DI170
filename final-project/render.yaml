@@ -20,7 +20,9 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 1d
-      # Ephemeral on free plan (reset on redeploy/restart).
-      # For persistence: add a disk, mount at /var/data, set this to /var/data/sqlite.db
-      - key: SQLITE_PATH
-        value: ./sqlite.db
+      # Postgres is hosted on Neon (external), so data survives free-plan
+      # restarts. Set this in the Render dashboard to the Neon connection
+      # string (sync: false = prompted on first blueprint sync, never in git).
+      # The build runs `db:migrate`, so the env var must be set before deploy.
+      - key: DATABASE_URL
+        sync: false

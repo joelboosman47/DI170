@@ -1,7 +1,6 @@
 # pnpm 11+/12 require explicit decisions for dependency build scripts and agent skills.
 allowBuilds:
   bcrypt: true
-  better-sqlite3: true
   esbuild: true
 permissions:
   dotenv:
