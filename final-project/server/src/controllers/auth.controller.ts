@@ -29,7 +29,7 @@ function isUniqueConstraintError(error: unknown): boolean {
 
 // What register and login expect in the request body.
 const registerBody = createInsertSchema(users)
-	.omit({ id: true, passwordHash: true, createdAt: true })
+	.omit({ id: true, passwordHash: true, createdAt: true, role: true })
 	.extend({ password: z.string().min(8) });
 
 const loginBody = z.object({
@@ -70,6 +70,7 @@ export async function register(req: Request, res: Response) {
 			id: user.id,
 			username: user.username,
 			email: user.email,
+			role: user.role,
 		});
 	} catch (error) {
 		if (isUniqueConstraintError(error)) {
@@ -90,10 +91,7 @@ export async function login(req: Request, res: Response) {
 
 	const { password } = parsed.data;
 	const email = parsed.data.email.trim().toLowerCase();
-	const [user] = await db
-		.select()
-		.from(users)
-		.where(eq(users.email, email));
+	const [user] = await db.select().from(users).where(eq(users.email, email));
 
 	const passwordMatches =
 		user !== undefined && (await bcrypt.compare(password, user.passwordHash));
@@ -114,6 +112,7 @@ export async function login(req: Request, res: Response) {
 		id: user.id,
 		username: user.username,
 		email: user.email,
+		role: user.role,
 	});
 }
 
@@ -136,10 +135,7 @@ export async function me(req: Request, res: Response) {
 		return res.status(401).json({ error: "Not logged in" });
 	}
 
-	const [user] = await db
-		.select()
-		.from(users)
-		.where(eq(users.id, userId));
+	const [user] = await db.select().from(users).where(eq(users.id, userId));
 	if (!user) {
 		return res.status(401).json({ error: "Not logged in" });
 	}
@@ -148,5 +144,6 @@ export async function me(req: Request, res: Response) {
 		id: user.id,
 		username: user.username,
 		email: user.email,
+		role: user.role,
 	});
 }
