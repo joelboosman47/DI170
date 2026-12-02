@@ -7,7 +7,10 @@
     "build": "pnpm --dir client install --frozen-lockfile && pnpm --dir client build && pnpm --dir server install --frozen-lockfile && pnpm --dir server db:migrate",
     "start": "pnpm --dir server start",
     "dev:client": "pnpm --dir client dev",
-    "dev:server": "pnpm --dir server dev"
+    "dev:server": "pnpm --dir server dev",
+    "db:generate": "pnpm --dir server db:generate",
+    "db:migrate": "pnpm --dir server db:migrate",
+    "db:studio": "pnpm --dir server db:studio"
   },
   "engines": {
     "node": "22.x"
