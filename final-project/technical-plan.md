@@ -1,6 +1,6 @@
 # Tic-Tac-Toe Full-Stack Project — Technical Plan
 
-**Stack:** Node.js + Express (backend) · React + TypeScript + MUI (frontend) · SQLite + Drizzle ORM (database)
+**Stack:** Node.js + Express (backend) · React + TypeScript + MUI (frontend) · PostgreSQL (hosted on Neon) + Drizzle ORM (database)
 **Package manager:** pnpm (both `server/` and `client/`)
 **Mode:** Single-player only for v1 (vs. a simple client-side AI later)
 **Purpose:** Bootcamp learning project — you write the code, Cursor assists/reviews, doesn't generate it wholesale.
@@ -38,10 +38,12 @@ Bad prompts (avoid these — they skip the learning):
                                                                 │
                                                                 ▼
                                                        ┌──────────────────┐
-                                                       │  SQLite Database  │
-                                                       │  (better-sqlite3) │
+                                                       │ PostgreSQL (Neon) │
+                                                       │   (postgres-js)   │
                                                        └──────────────────┘
 ```
+
+The database is **hosted externally on Neon**, not on the app server's disk. Render's free plan has an ephemeral filesystem (wiped on every restart/redeploy), so a local database file would lose all data. Pointing the server at Neon via a `DATABASE_URL` connection string keeps data persistent across restarts — the server code is identical locally and in production, only the connection string differs.
 
 Two separate apps in one repo (monorepo, no shared build step needed):
 
@@ -50,22 +52,28 @@ tic-tac-toe/
 ├── server/                 # Express API
 │   ├── src/
 │   │   ├── db/
-│   │   │   ├── schema.sql
-│   │   │   └── connection.ts
+│   │   │   ├── schema.ts           # Drizzle pg schema (users, games)
+│   │   │   └── connection.ts       # postgres-js client via DATABASE_URL
 │   │   ├── routes/
 │   │   │   ├── auth.routes.ts
-│   │   │   ├── scores.routes.ts
+│   │   │   ├── users.routes.ts
+│   │   │   ├── games.routes.ts
 │   │   │   └── leaderboard.routes.ts
 │   │   ├── middleware/
-│   │   │   └── auth.middleware.ts
+│   │   │   ├── auth.middleware.ts
+│   │   │   └── error.middleware.ts
 │   │   ├── controllers/
 │   │   │   ├── auth.controller.ts
-│   │   │   └── scores.controller.ts
+│   │   │   ├── games.controller.ts
+│   │   │   └── leaderboard.controller.ts
 │   │   ├── utils/
 │   │   │   └── jwt.ts
 │   │   └── index.ts
+│   ├── drizzle/              # Generated Postgres migrations
+│   ├── drizzle.config.ts     # dialect: "postgresql", reads DATABASE_URL
 │   ├── package.json
-│   └── .env
+│   ├── .env                  # gitignored — holds the real DATABASE_URL
+│   └── .env.example
 ├── client/                 # React app
 │   ├── src/
 │   │   ├── pages/
@@ -120,53 +128,61 @@ app.get("*", (_req, res) => {
 
 ---
 
-## 2. Database Layer: Drizzle ORM + SQLite
+## 2. Database Layer: Drizzle ORM + PostgreSQL (Neon)
 
 **Decision: use [Drizzle ORM](https://orm.drizzle.team/) over raw SQL or Prisma.** Reasoning, since you asked for "what's actually used in production" rather than the most educational option:
 
 - It's SQL-first — your schema is TypeScript that maps closely to SQL, and queries read like SQL (`db.select().from(users).where(...)`), so you still learn real query semantics, just with type safety and autocomplete instead of hand-written strings.
 - It's become the default choice for new TypeScript backend projects as of 2026 (T3 Stack community has largely moved to it, used in production at Figma, Sentry, Replit, and others), while remaining fully supported for traditional Node servers, not just edge/serverless.
 - Migrations are generated from your schema (`drizzle-kit generate` + `drizzle-kit migrate`), which is the standard modern workflow — no more manually writing `ALTER TABLE` by hand or letting schema drift between environments.
-- It pairs directly with `better-sqlite3` as the underlying driver, so nothing else in the plan changes.
+- It pairs with a hosted Postgres via the `postgres-js` driver and a `DATABASE_URL` connection string.
 
 (Prisma is the other legitimate modern choice — more "magic," a faster on-ramp, and arguably better docs for beginners — but Drizzle keeps you closer to real SQL semantics while still being what a lot of production teams reach for today. If you find Drizzle's setup friction annoying in practice, switching to Prisma later is a reasonable pivot and won't be a wrong call either.)
 
-### Schema (Drizzle syntax, SQLite dialect)
+### Hosting: why Neon (and not a local file)
+
+**Decision: host Postgres on [Neon](https://neon.tech) and connect with a `DATABASE_URL`.** Render's free plan wipes the local filesystem on every restart/redeploy, so any database stored as a file on the server is lost. A hosted database survives restarts because it lives outside Render. Neon was chosen over alternatives because its free tier doesn't expire or pause, and Postgres is the industry-standard relational database you'd learn in production jobs anyway.
+
+The same code runs against Neon locally and in production — only `DATABASE_URL` changes (Neon connection string everywhere for this project; a local Docker Postgres is a possible future dev option, but not used now). Neon Auth, Storage, and AI Gateway are **not** needed: auth is the JWT/httpOnly-cookie system below, and there are no file uploads or LLM calls.
+
+### Schema (Drizzle syntax, Postgres dialect)
 
 Design the shape yourself first — what columns, what relationships — then translate to this:
 
 ```ts
 // server/src/db/schema.ts
-import { sqliteTable, integer, text } from "drizzle-orm/sqlite-core";
+import { integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
-export const users = sqliteTable("users", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
   email: text("email").unique().notNull(),
   passwordHash: text("password_hash").notNull(),
-  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const games = sqliteTable("games", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const games = pgTable("games", {
+  id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   result: text("result", { enum: ["win", "loss", "draw"] }).notNull(),
   movesCount: integer("moves_count").notNull(),
   durationSeconds: integer("duration_seconds"),
-  playedAt: text("played_at").default(sql`CURRENT_TIMESTAMP`),
+  playedAt: timestamp("played_at").defaultNow(),
 });
 ```
+
+**Network database = async queries.** Unlike a local file database, Postgres is reached over the network, so every query is `await`ed and `.returning()` yields an *array* (`const [user] = await db.insert(...).returning()`). Controllers are `async` functions. Unique-constraint violations surface as Postgres SQLSTATE `23505` (wrapped by Drizzle on `error.cause`), not a SQLite error code. The Postgres version deployed is whatever Neon defaults to (18 at setup time) — the schema uses only long-stable features, so the exact version doesn't matter.
 
 **Decision: store only final game results** (result, move count, duration, timestamp) — not every move. That keeps the schema simple and matches what the leaderboard and history views need. Reconstructing a full replay is out of scope for v1.
 
 **Decision: compute leaderboard stats live** with aggregation queries over `games` (`GROUP BY user_id`, `sum`/`count` via Drizzle's query builder). No denormalized `leaderboard_stats` table. For this project's scale, live aggregation is fine and avoids keeping a second table in sync on every write.
 
-Setup pieces to work through yourself (ask Cursor to explain each, not generate them):
-1. `drizzle.config.ts` pointing at your schema file and SQLite file path.
-2. A `db/connection.ts` that creates the `better-sqlite3` instance and wraps it with `drizzle()`.
-3. Running `drizzle-kit generate` to produce your first migration, then `drizzle-kit migrate` to apply it.
+Setup pieces (implemented — study each one, ask Cursor to explain, don't just copy):
+1. `drizzle.config.ts` pointing at your schema file with `dialect: "postgresql"` and `dbCredentials.url` from `DATABASE_URL`.
+2. A `db/connection.ts` that creates a `postgres-js` client from `DATABASE_URL` (with `prepare: false`, required for Neon pooled connections) and wraps it with `drizzle()`.
+3. Running `drizzle-kit generate` to produce your first migration, then `drizzle-kit migrate` to apply it to Neon. On Render, the build command already runs `db:migrate`, so `DATABASE_URL` must be set in the Render dashboard before deploying.
 
-**Learning checkpoint before moving on:** be able to explain why `passwordHash` and never a plain `password` column, why `userId` is a foreign key referencing `users.id`, and how your live leaderboard aggregation query works (what it groups/counts/orders).
+**Learning checkpoint before moving on:** be able to explain why `passwordHash` and never a plain `password` column, why `userId` is a foreign key referencing `users.id`, how your live leaderboard aggregation query works (what it groups/counts/orders), why a network database forces `async`/`await` (vs. a sync file database), and why the database lives on Neon via `DATABASE_URL` instead of on Render's ephemeral disk.
 
 ---
 
@@ -199,7 +215,7 @@ Auth pattern to research and implement yourself:
 Work top to bottom. Don't skip ahead — each step should run and be testable (e.g., via `curl` or Postman/Thunder Client) before the next.
 
 1. **Scaffold**: `pnpm init`, Express server that responds to `GET /health`.
-2. **DB connection**: wire up `better-sqlite3` + Drizzle, run `drizzle-kit generate`/`migrate`, confirm tables exist (Drizzle Studio — `drizzle-kit studio` — is a handy GUI for checking this visually).
+2. **DB connection**: create the Neon project, wire up `postgres-js` + Drizzle via `DATABASE_URL`, run `drizzle-kit generate`/`migrate` against Neon, confirm tables exist (Drizzle Studio — `drizzle-kit studio` — or the Neon dashboard's table view).
 3. **Register endpoint**: drizzle-zod validation → hash → insert → set httpOnly JWT cookie → return user (no password).
 4. **Login endpoint**: verify credentials → set httpOnly JWT cookie.
 5. **Auth middleware**: protect a test route, confirm 401 without cookie, 200 with valid cookie; logout clears the cookie.
@@ -302,6 +318,8 @@ Out of scope for v1 — plan after auth, games, and leaderboard are solid. Rough
 | Topic | Decision |
 |---|---|
 | Package manager | **pnpm** for both apps |
+| Database | **PostgreSQL hosted on Neon** via `DATABASE_URL` (Drizzle ORM) |
+| DB driver | **postgres-js** (`prepare: false` for Neon pooling) |
 | JWT storage | **httpOnly cookies** (+ CORS `credentials`) |
 | Input validation | **drizzle-zod** (schema-derived) |
 | Game history | **Final results only** (no per-move storage) |

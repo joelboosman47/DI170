@@ -12,10 +12,6 @@ dist-ssr/
 .env.local
 *.local
 
-# SQLite (keep local DB out of git)
-*.db
-*.db-*
-
 # Logs
 logs/
 *.log
