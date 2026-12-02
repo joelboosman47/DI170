@@ -113,9 +113,11 @@ export default function Board({ onGameSaved }: BoardProps) {
 					gap: 1.25,
 					p: 1.5,
 					borderRadius: 2,
-					bgcolor: "rgba(15, 118, 110, 0.04)",
+					bgcolor:
+						"rgba(var(--mui-palette-primary-mainChannel) / 0.06)",
 					border: "1px solid",
-					borderColor: "rgba(194, 65, 12, 0.18)",
+					borderColor:
+						"rgba(var(--mui-palette-secondary-mainChannel) / 0.28)",
 				}}
 			>
 				{squares.map((value, index) => (

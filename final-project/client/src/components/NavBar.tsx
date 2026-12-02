@@ -5,7 +5,12 @@ import {
 	Button,
 	Box,
 	Link,
+	IconButton,
+	Tooltip,
 } from "@mui/material";
+import DarkModeOutlinedIcon from "@mui/icons-material/DarkModeOutlined";
+import LightModeOutlinedIcon from "@mui/icons-material/LightModeOutlined";
+import { useColorScheme } from "@mui/material/styles";
 import { useAuth } from "../context/AuthContext";
 import {
 	Link as RouterLink,
@@ -18,6 +23,8 @@ export default function NavBar() {
 	const { user, logout } = useAuth();
 	const navigate = useNavigate();
 	const location = useLocation();
+	const { mode, systemMode, setMode } = useColorScheme();
+	const resolvedMode = mode === "system" ? systemMode : mode;
 
 	async function handleLogout() {
 		await logout();
@@ -62,6 +69,32 @@ export default function NavBar() {
 					aria-hidden
 				/>
 				<Box sx={{ flexGrow: 1 }} />
+				<Tooltip
+					title={
+						resolvedMode === "dark"
+							? "Switch to light mode"
+							: "Switch to dark mode"
+					}
+				>
+					<IconButton
+						color="inherit"
+						aria-label={
+							resolvedMode === "dark"
+								? "Switch to light mode"
+								: "Switch to dark mode"
+						}
+						onClick={() =>
+							setMode(resolvedMode === "dark" ? "light" : "dark")
+						}
+						sx={{ mr: 1 }}
+					>
+						{resolvedMode === "dark" ? (
+							<LightModeOutlinedIcon />
+						) : (
+							<DarkModeOutlinedIcon />
+						)}
+					</IconButton>
+				</Tooltip>
 				{user ? (
 					<>
 						<Button

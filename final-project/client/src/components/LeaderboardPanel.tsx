@@ -206,16 +206,16 @@ export default function LeaderboardPanel({
 														animation: `${celebratePulse} 0.7s ease-in-out 3`,
 														"&:hover": {
 															bgcolor:
-																"rgba(194, 65, 12, 0.28)",
+																"rgba(var(--mui-palette-secondary-mainChannel) / 0.28)",
 														},
 													}
 												: isCurrentUser
 													? {
 															bgcolor:
-																"rgba(15, 118, 110, 0.1)",
+																"rgba(var(--mui-palette-primary-mainChannel) / 0.12)",
 															"&:hover": {
 																bgcolor:
-																	"rgba(15, 118, 110, 0.14)",
+																	"rgba(var(--mui-palette-primary-mainChannel) / 0.18)",
 															},
 														}
 													: undefined

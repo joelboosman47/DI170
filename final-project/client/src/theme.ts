@@ -1,21 +1,44 @@
 import { createTheme } from "@mui/material/styles";
 
-// Shared look-and-feel for the whole client (colors, fonts, component defaults).
+const brand = {
+	primary: {
+		main: "#0f766e", // teal — used for you / X
+		light: "#14b8a6",
+		dark: "#115e59",
+	},
+	secondary: {
+		main: "#c2410c", // warm orange — used for opponent / O accents
+		light: "#ea580c",
+		dark: "#9a3412",
+	},
+};
+
+// cssVariables + colorSchemes lets ThemeProvider switch light/dark
+// (and remember the choice) without rebuilding the theme by hand.
 const theme = createTheme({
-	palette: {
-		primary: {
-			main: "#0f766e", // teal — used for you / X
-			light: "#14b8a6",
-			dark: "#115e59",
+	// "data-mui-color-scheme" lets the nav toggle switch modes.
+	// The default "media" selector only follows the OS setting.
+	cssVariables: {
+		colorSchemeSelector: "data-mui-color-scheme",
+	},
+	colorSchemes: {
+		light: {
+			palette: {
+				...brand,
+				background: {
+					default: "#f8faf9",
+					paper: "#ffffff",
+				},
+			},
 		},
-		secondary: {
-			main: "#c2410c", // warm orange — used for opponent / O accents
-			light: "#ea580c",
-			dark: "#9a3412",
-		},
-		background: {
-			default: "#f8faf9",
-			paper: "#ffffff",
+		dark: {
+			palette: {
+				...brand,
+				background: {
+					default: "#0c1416",
+					paper: "#152022",
+				},
+			},
 		},
 	},
 	typography: {
@@ -42,7 +65,8 @@ const theme = createTheme({
 			styleOverrides: {
 				root: {
 					border: "1px solid",
-					borderColor: "rgba(15, 118, 110, 0.12)",
+					borderColor:
+						"rgba(var(--mui-palette-primary-mainChannel) / 0.18)",
 				},
 			},
 		},
