@@ -5,6 +5,8 @@ import GamePage from "./pages/GamePage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import IdleLogout from "./components/IdleLogout";
 import NavBar from "./components/NavBar";
+import AdminRoute from "./components/AdminRoute";
+import AdminPage from "./pages/AdminPage";
 
 // Top-level page routes and shared chrome (nav + idle logout).
 function App() {
@@ -25,6 +27,14 @@ function App() {
 						<ProtectedRoute>
 							<GamePage />
 						</ProtectedRoute>
+					}
+				/>
+				<Route
+					path="/admin"
+					element={
+						<AdminRoute>
+							<AdminPage />
+						</AdminRoute>
 					}
 				/>
 				{/* Leaderboard lives on the game page; old URL redirects there */}

@@ -14,6 +14,7 @@ export type User = {
 	id: number;
 	username: string;
 	email: string;
+	role: "user" | "admin";
 };
 
 type AuthContextValue = {
@@ -83,9 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		[user, loading, login, register, logout],
 	);
 
-	return (
-		<AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-	);
+	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 // Convenience hook so components can read/update auth state.

@@ -12,11 +12,7 @@ import DarkModeOutlinedIcon from "@mui/icons-material/DarkModeOutlined";
 import LightModeOutlinedIcon from "@mui/icons-material/LightModeOutlined";
 import { useColorScheme } from "@mui/material/styles";
 import { useAuth } from "../context/AuthContext";
-import {
-	Link as RouterLink,
-	useNavigate,
-	useLocation,
-} from "react-router-dom";
+import { Link as RouterLink, useNavigate, useLocation } from "react-router-dom";
 
 // Top bar: brand link + login/register, or game link + username + logout.
 export default function NavBar() {
@@ -83,9 +79,7 @@ export default function NavBar() {
 								? "Switch to light mode"
 								: "Switch to dark mode"
 						}
-						onClick={() =>
-							setMode(resolvedMode === "dark" ? "light" : "dark")
-						}
+						onClick={() => setMode(resolvedMode === "dark" ? "light" : "dark")}
 						sx={{ mr: 1 }}
 					>
 						{resolvedMode === "dark" ? (
@@ -105,10 +99,17 @@ export default function NavBar() {
 						>
 							Game
 						</Button>
-						<Typography
-							sx={{ mx: 1.5, opacity: 0.9 }}
-							variant="body2"
-						>
+						{user.role === "admin" && (
+							<Button
+								color="inherit"
+								component={RouterLink}
+								to="/admin"
+								sx={navButtonSx("/admin")}
+							>
+								Admin
+							</Button>
+						)}
+						<Typography sx={{ mx: 1.5, opacity: 0.9 }} variant="body2">
 							{user.username}
 						</Typography>
 						<Button
