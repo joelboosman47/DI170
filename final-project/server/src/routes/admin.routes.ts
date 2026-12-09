@@ -8,7 +8,7 @@ import {
 
 const router: Router = Router();
 
-// Every route below this line needs a login AND the admin role.
+// Protect everything under /api/admin in one place (order: auth, then admin).
 router.use(requireAuth, requireAdmin);
 
 router.get("/users", listUsers);

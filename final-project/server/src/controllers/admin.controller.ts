@@ -4,7 +4,9 @@ import { z } from "zod";
 import { db } from "../db/connection.js";
 import { games, users } from "../db/schema.js";
 
-// Get all the users. It is a GET without body, so we don't care about the request (hence _req)
+// List every account + how many games they've finished.
+// leftJoin so users with 0 games still show up (innerJoin would hide them).
+// _req = unused request (no query/body needed for v1).
 export async function listUsers(_req: Request, res: Response) {
 	const rows = await db
 		.select({
@@ -14,6 +16,7 @@ export async function listUsers(_req: Request, res: Response) {
 			role: users.role,
 			createdAt: users.createdAt,
 			gameCount: count(games.id),
+			// never select passwordHash here
 		})
 		.from(users)
 		.leftJoin(games, eq(games.userId, users.id))
@@ -23,19 +26,23 @@ export async function listUsers(_req: Request, res: Response) {
 	return res.status(200).json(rows);
 }
 
-// To promote a user to admin role or demote an admin to regular user role
 const updateRoleBody = z.object({ role: z.enum(["admin", "user"]) });
 
+// PATCH /api/admin/users/:id/role — promote or demote.
+// You can't change your own role; since only admins call this, that also
+// means you can't remove the last admin by demoting yourself.
 export async function updateUserRole(req: Request, res: Response) {
 	const parsed = updateRoleBody.safeParse(req.body);
 	if (!parsed.success) {
 		return res.status(400).json({ error: "Invalid input" });
 	}
 	const { role } = parsed.data;
+
 	const targetId = Number(req.params.id);
 	if (Number.isNaN(targetId)) {
 		return res.status(400).json({ error: "Invalid input" });
 	}
+
 	const actorId = req.user?.id;
 	if (actorId === undefined) {
 		// shouldn't happen after requireAuth
@@ -45,7 +52,6 @@ export async function updateUserRole(req: Request, res: Response) {
 		return res.status(400).json({ error: "You cannot change your own role" });
 	}
 
-	// Load the target (at least their current role):
 	const [target] = await db
 		.select({ role: users.role, id: users.id })
 		.from(users)
@@ -55,7 +61,6 @@ export async function updateUserRole(req: Request, res: Response) {
 		return res.status(404).json({ error: "Target doesn't exist" });
 	}
 
-	// Update:
 	const [updated] = await db
 		.update(users)
 		.set({ role })
@@ -73,12 +78,11 @@ export async function updateUserRole(req: Request, res: Response) {
 	return res.status(200).json(updated);
 }
 
-// GET the user stats.
+// Site-wide numbers for the admin dashboard cards.
 export async function listStats(_req: Request, res: Response) {
-	// 1) How many accounts?
 	const [userRow] = await db.select({ totalUsers: count() }).from(users);
 
-	// 2) How many games, and how many of each result?
+	// Same CASE/sum pattern as the leaderboard, but over the whole games table
 	const [gameRow] = await db
 		.select({
 			totalGames: count(),
@@ -88,7 +92,7 @@ export async function listStats(_req: Request, res: Response) {
 		})
 		.from(games);
 
-	// If there are no games, sum() can be null — coalesce to 0 for the client
+	// sum() is null when there are no rows — send 0s to the client instead
 	return res.status(200).json({
 		totalUsers: Number(userRow?.totalUsers ?? 0),
 		totalGames: Number(gameRow?.totalGames ?? 0),

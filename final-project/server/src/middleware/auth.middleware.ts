@@ -22,6 +22,8 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
 	}
 }
 
+// Must run AFTER requireAuth (needs req.user.id).
+// Reads role from the DB so a demote takes effect without waiting for JWT expiry.
 export async function requireAdmin(
 	req: Request,
 	res: Response,
@@ -42,6 +44,7 @@ export async function requireAdmin(
 		return res.status(401).json({ error: "Not logged in" });
 	}
 
+	// 403 = logged in, but not allowed (different from 401)
 	if (user.role !== "admin") {
 		return res.status(403).json({ error: "Admin access required" });
 	}
