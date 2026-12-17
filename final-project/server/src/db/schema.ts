@@ -1,4 +1,11 @@
-import { integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import {
+	boolean,
+	integer,
+	pgTable,
+	serial,
+	text,
+	timestamp,
+} from "drizzle-orm/pg-core";
 
 // Accounts that can log in and play.
 export const users = pgTable("users", {
@@ -9,6 +16,8 @@ export const users = pgTable("users", {
 	role: text("role", { enum: ["user", "admin"] })
 		.notNull()
 		.default("user"),
+	// Soft-disable: deactivated users stay in the DB but can't log in.
+	isActive: boolean("is_active").notNull().default(true),
 	createdAt: timestamp("created_at").defaultNow(),
 });
 

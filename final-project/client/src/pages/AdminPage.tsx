@@ -14,6 +14,7 @@ import {
 	TableContainer,
 	TableHead,
 	TableRow,
+	TextField,
 } from "@mui/material";
 import { apiFetch } from "../api/client";
 import { useAuth } from "../context/AuthContext";
@@ -33,11 +34,12 @@ type AdminUser = {
 	username: string;
 	email: string;
 	role: "user" | "admin";
+	isActive: boolean;
 	createdAt: string;
 	gameCount: number;
 };
 
-// Admin-only dashboard: site-wide stats + promote/demote users.
+// Admin-only dashboard: site-wide stats + search / promote / deactivate users.
 export default function AdminPage() {
 	const [stats, setStats] = useState<AdminStats | null>(null);
 	const [users, setUsers] = useState<AdminUser[]>([]);
@@ -46,10 +48,21 @@ export default function AdminPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [usersError, setUsersError] = useState<string | null>(null);
 	const [actionError, setActionError] = useState<string | null>(null);
-	// Which row's Promote/Demote request is in flight (disables that button)
+	// Which row's action request is in flight (disables that row's buttons)
 	const [busyId, setBusyId] = useState<number | null>(null);
+	// What the admin is typing; we debounce before hitting the API
+	const [searchInput, setSearchInput] = useState("");
+	const [searchQuery, setSearchQuery] = useState("");
 
 	const { user } = useAuth();
+
+	// Wait ~300ms after typing stops so we don't fetch on every keystroke
+	useEffect(() => {
+		const timer = setTimeout(() => {
+			setSearchQuery(searchInput.trim());
+		}, 300);
+		return () => clearTimeout(timer);
+	}, [searchInput]);
 
 	// Global stats cards at the top
 	useEffect(() => {
@@ -76,11 +89,18 @@ export default function AdminPage() {
 		};
 	}, []);
 
-	// Full user list for the table below
+	// User list — reloads when the (debounced) search term changes.
+	// Don't setUsersLoading(true) here (sync setState in an effect warns);
+	// keep showing the previous rows until the new response arrives.
 	useEffect(() => {
 		let cancelled = false;
 
-		apiFetch<AdminUser[]>("/api/admin/users")
+		const params = new URLSearchParams();
+		if (searchQuery) params.set("search", searchQuery);
+		const qs = params.toString();
+		const path = qs ? `/api/admin/users?${qs}` : "/api/admin/users";
+
+		apiFetch<AdminUser[]>(path)
 			.then((data) => {
 				if (!cancelled) {
 					setUsers(data);
@@ -101,7 +121,7 @@ export default function AdminPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, []);
+	}, [searchQuery]);
 
 	// Flip admin <-> user. Server also blocks changing your own role.
 	async function handleRoleChange(row: AdminUser) {
@@ -117,12 +137,11 @@ export default function AdminPage() {
 		setActionError(null);
 		try {
 			const updated = await apiFetch<
-				Pick<AdminUser, "id" | "username" | "email" | "role">
+				Pick<AdminUser, "id" | "username" | "email" | "role" | "isActive">
 			>(`/api/admin/users/${row.id}/role`, {
 				method: "PATCH",
 				body: JSON.stringify({ role: nextRole }),
 			});
-			// Keep gameCount etc. from the existing row; only role changes
 			setUsers((prev) =>
 				prev.map((u) =>
 					u.id === updated.id ? { ...u, role: updated.role } : u,
@@ -131,6 +150,39 @@ export default function AdminPage() {
 		} catch (err: unknown) {
 			setActionError(
 				err instanceof Error ? err.message : "Could not update role",
+			);
+		} finally {
+			setBusyId(null);
+		}
+	}
+
+	// Soft-disable / re-enable an account (they stay in the DB either way)
+	async function handleActiveChange(row: AdminUser) {
+		const nextActive = !row.isActive;
+		const ok = window.confirm(
+			nextActive
+				? `Reactivate ${row.username}?`
+				: `Deactivate ${row.username}? They won't be able to log in.`,
+		);
+		if (!ok) return;
+
+		setBusyId(row.id);
+		setActionError(null);
+		try {
+			const updated = await apiFetch<
+				Pick<AdminUser, "id" | "username" | "email" | "role" | "isActive">
+			>(`/api/admin/users/${row.id}/active`, {
+				method: "PATCH",
+				body: JSON.stringify({ isActive: nextActive }),
+			});
+			setUsers((prev) =>
+				prev.map((u) =>
+					u.id === updated.id ? { ...u, isActive: updated.isActive } : u,
+				),
+			);
+		} catch (err: unknown) {
+			setActionError(
+				err instanceof Error ? err.message : "Could not update account",
 			);
 		} finally {
 			setBusyId(null);
@@ -191,6 +243,14 @@ export default function AdminPage() {
 				Users
 			</Typography>
 
+			<TextField
+				size="small"
+				label="Search username or email"
+				value={searchInput}
+				onChange={(e) => setSearchInput(e.target.value)}
+				sx={{ mb: 2, maxWidth: 360, width: "100%" }}
+			/>
+
 			{usersLoading && (
 				<Stack sx={{ alignItems: "center", py: 2 }}>
 					<CircularProgress size={24} />
@@ -200,7 +260,13 @@ export default function AdminPage() {
 			{usersError && <Alert severity="error">{usersError}</Alert>}
 			{actionError && <Alert severity="error">{actionError}</Alert>}
 
-			{!usersLoading && !usersError && (
+			{!usersLoading && !usersError && users.length === 0 && (
+				<Typography variant="body2" color="text.secondary">
+					No users match that search
+				</Typography>
+			)}
+
+			{!usersLoading && !usersError && users.length > 0 && (
 				<TableContainer component={Paper}>
 					<Table size="small">
 						<TableHead>
@@ -208,6 +274,7 @@ export default function AdminPage() {
 								<TableCell>Username</TableCell>
 								<TableCell>Email</TableCell>
 								<TableCell>Role</TableCell>
+								<TableCell>Status</TableCell>
 								<TableCell align="right">Games</TableCell>
 								<TableCell align="right">Actions</TableCell>
 							</TableRow>
@@ -215,8 +282,16 @@ export default function AdminPage() {
 						<TableBody>
 							{users.map((row) => {
 								const isYou = row.id === user?.id;
+								const rowBusy = busyId === row.id;
 								return (
-									<TableRow key={row.id}>
+									<TableRow
+										key={row.id}
+										sx={
+											!row.isActive
+												? { opacity: 0.65 }
+												: undefined
+										}
+									>
 										<TableCell>
 											{row.username}
 											{isYou ? " (you)" : ""}
@@ -231,25 +306,52 @@ export default function AdminPage() {
 												}
 											/>
 										</TableCell>
+										<TableCell>
+											<Chip
+												size="small"
+												label={row.isActive ? "active" : "deactivated"}
+												color={row.isActive ? "success" : "default"}
+												variant={row.isActive ? "filled" : "outlined"}
+											/>
+										</TableCell>
 										<TableCell align="right">
 											{Number(row.gameCount)}
 										</TableCell>
 										<TableCell align="right">
-											{/* Can't change your own role (API rejects it too) */}
+											{/* Own row: no role/active changes (API rejects those too) */}
 											{isYou ? (
 												"—"
 											) : (
-												<Button
-													size="small"
-													variant="outlined"
-													color={
-														row.role === "admin" ? "warning" : "primary"
-													}
-													disabled={busyId === row.id}
-													onClick={() => handleRoleChange(row)}
+												<Stack
+													direction="row"
+													spacing={1}
+													useFlexGap
+													sx={{
+														flexWrap: "wrap",
+														justifyContent: "flex-end",
+													}}
 												>
-													{row.role === "admin" ? "Demote" : "Promote"}
-												</Button>
+													<Button
+														size="small"
+														variant="outlined"
+														color={
+															row.role === "admin" ? "warning" : "primary"
+														}
+														disabled={rowBusy}
+														onClick={() => handleRoleChange(row)}
+													>
+														{row.role === "admin" ? "Demote" : "Promote"}
+													</Button>
+													<Button
+														size="small"
+														variant="outlined"
+														color={row.isActive ? "error" : "success"}
+														disabled={rowBusy}
+														onClick={() => handleActiveChange(row)}
+													>
+														{row.isActive ? "Deactivate" : "Activate"}
+													</Button>
+												</Stack>
 											)}
 										</TableCell>
 									</TableRow>

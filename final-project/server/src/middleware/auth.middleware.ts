@@ -5,8 +5,13 @@ import { db } from "../db/connection.js";
 import { users } from "../db/schema.js";
 
 // Blocks the request unless the browser sent a valid login cookie.
-// If valid, attaches the user id to req.user for the route handlers.
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
+// Also rejects deactivated accounts so an admin disable kicks in immediately
+// (not only on the next login).
+export async function requireAuth(
+	req: Request,
+	res: Response,
+	next: NextFunction,
+) {
 	const token = req.cookies?.token;
 
 	if (typeof token !== "string") {
@@ -15,7 +20,19 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
 
 	try {
 		const payload = verifyToken(token);
-		req.user = { id: payload.userId };
+		const [user] = await db
+			.select({ id: users.id, isActive: users.isActive })
+			.from(users)
+			.where(eq(users.id, payload.userId));
+
+		if (!user) {
+			return res.status(401).json({ error: "Not logged in" });
+		}
+		if (!user.isActive) {
+			return res.status(403).json({ error: "Account is deactivated" });
+		}
+
+		req.user = { id: user.id };
 		next();
 	} catch {
 		return res.status(401).json({ error: "Not logged in" });

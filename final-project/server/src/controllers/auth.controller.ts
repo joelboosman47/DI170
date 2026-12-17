@@ -29,7 +29,13 @@ function isUniqueConstraintError(error: unknown): boolean {
 
 // What register and login expect in the request body.
 const registerBody = createInsertSchema(users)
-	.omit({ id: true, passwordHash: true, createdAt: true, role: true })
+	.omit({
+		id: true,
+		passwordHash: true,
+		createdAt: true,
+		role: true,
+		isActive: true,
+	})
 	.extend({ password: z.string().min(8) });
 
 const loginBody = z.object({
@@ -99,6 +105,11 @@ export async function login(req: Request, res: Response) {
 	// Same message whether the email is missing or the password is wrong.
 	if (!user || !passwordMatches) {
 		return res.status(401).json({ error: "Invalid email or password" });
+	}
+
+	// Soft-deactivated accounts can't sign in (row still exists for admins).
+	if (!user.isActive) {
+		return res.status(403).json({ error: "Account is deactivated" });
 	}
 
 	res.cookie("token", signToken(user.id), {
