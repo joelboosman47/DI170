@@ -1,0 +1,1 @@
+ALTER TABLE "games" ADD COLUMN "opponent_type" text DEFAULT 'human' NOT NULL;

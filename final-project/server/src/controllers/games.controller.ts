@@ -10,6 +10,7 @@ const createGameBody = createInsertSchema(games)
 	.omit({ id: true, userId: true, playedAt: true })
 	.extend({
 		result: z.enum(["win", "loss", "draw"]),
+		opponentType: z.enum(["human", "ai"]),
 		movesCount: z.number().int().positive(),
 		durationSeconds: z.number().int().positive().optional(),
 	});
@@ -26,13 +27,14 @@ export async function createGame(req: Request, res: Response) {
 		return res.status(400).json({ error: "Invalid input" });
 	}
 
-	const { result, movesCount, durationSeconds } = parsed.data;
+	const { result, opponentType, movesCount, durationSeconds } = parsed.data;
 
 	const [game] = await db
 		.insert(games)
 		.values({
 			userId,
 			result,
+			opponentType,
 			movesCount,
 			durationSeconds,
 		})

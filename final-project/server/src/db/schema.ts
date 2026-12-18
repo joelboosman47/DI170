@@ -28,6 +28,9 @@ export const games = pgTable("games", {
 		.notNull()
 		.references(() => users.id),
 	result: text("result", { enum: ["win", "loss", "draw"] }).notNull(),
+	opponentType: text("opponent_type", { enum: ["human", "ai"] })
+		.notNull()
+		.default("human"),
 	movesCount: integer("moves_count").notNull(),
 	durationSeconds: integer("duration_seconds"),
 	playedAt: timestamp("played_at").defaultNow(),

@@ -36,10 +36,18 @@ export default function GamePage() {
 					Game
 				</Typography>
 				<Typography variant="body2" color="text.secondary">
-					You are <Box component="span" sx={{ color: "primary.main", fontWeight: 700 }}>X</Box>
+					You are{" "}
+					<Box component="span" sx={{ color: "primary.main", fontWeight: 700 }}>
+						X
+					</Box>
 					{" · "}
-					Opponent is{" "}
-					<Box component="span" sx={{ color: "secondary.main", fontWeight: 700 }}>O</Box>
+					Pick Friend, Random, or Smart for{" "}
+					<Box
+						component="span"
+						sx={{ color: "secondary.main", fontWeight: 700 }}
+					>
+						O
+					</Box>
 				</Typography>
 				<Board onGameSaved={handleGameSaved} />
 			</Stack>
