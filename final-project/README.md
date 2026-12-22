@@ -4,6 +4,10 @@ Full-stack tic-tac-toe app with accounts, saved game results, a live leaderboard
 
 The Express API and the React client live in one repo. In production, Express serves the built frontend, so both run as a single web service.
 
+**Live app:** [https://tic-tac-toe-x2ti.onrender.com/](https://tic-tac-toe-x2ti.onrender.com/)
+
+The app is hosted on a free Render service. After a period of inactivity the instance shuts down, so the first request may take a minute while it starts.
+
 ## Features
 
 - Register and log in with a username, email, and password
@@ -229,7 +233,7 @@ Then open [http://localhost:3000](http://localhost:3000). Express serves the Rea
    - `JWT_EXPIRES_IN=1d`
    - `GROQ_API_KEY` and `GROQ_MODEL` if you want smart mode in production
 
-The database lives on Neon so data survives Render free-plan restarts.
+The database lives on Neon so data survives Render free-plan restarts. The live service is at [https://tic-tac-toe-x2ti.onrender.com/](https://tic-tac-toe-x2ti.onrender.com/). Free Render services shut down after inactivity, so wait for the instance to start if the first visit is slow.
 
 ## Further reading
 
